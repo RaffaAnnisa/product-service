@@ -1,30 +1,23 @@
-import {
-  Injectable,
-  NestInterceptor,
-  ExecutionContext,
-  CallHandler,
-} from '@nestjs/common';
+import { Injectable, NestInterceptor, ExecutionContext, CallHandler } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { instanceToPlain } from 'class-transformer';
-
-export interface ApiResponse<T> {
-  success: boolean;
-  data: T;
+export interface Response<T> {
+ statusCode: number;
+ message: string;
+ data: T;
+ timestamp: string;
 }
-
 @Injectable()
-export class TransformInterceptor<T> implements NestInterceptor<T, ApiResponse<unknown> | undefined> {
-  intercept(
-    context: ExecutionContext,
-    next: CallHandler,
-  ): Observable<ApiResponse<unknown> | undefined> {
-    return next.handle().pipe(
-      map((data) => {
-        // 204 No Content tidak punya body
-        if (data === undefined || data === null) return undefined;
-        return { success: true, data: instanceToPlain(data) };
-      }),
-    );
-  }
+export class TransformInterceptor<T> implements NestInterceptor<T, Response<T>> {
+ intercept(context: ExecutionContext, next: CallHandler): Observable<Response<T>> {
+ const now = Date.now();
+ return next.handle().pipe(
+ map(data => ({
+ statusCode: context.switchToHttp().getResponse().statusCode,
+ message: 'Success',
+ data,
+ timestamp: new Date().toISOString(),
+ })),
+ );
+ }
 }
